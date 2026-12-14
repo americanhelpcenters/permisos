@@ -1,0 +1,94 @@
+/* Permisos AHC — estilo común de las dos páginas (trabajador y dueños) */
+:root{
+  --azul:#1226C8; --azul-osc:#0B1A8C; --tinta:#151A33; --suave:#5A6180; --linea:#D9DDEB;
+  --fondo:#F3F5FB; --hoja:#fff; --fucsia:#C4007A; --verde:#137A3F; --verde-f:#E5F5EC;
+  --rojo:#B3261E; --rojo-f:#FCEBEA; --ambar:#8A5300; --ambar-f:#FFF3DC; --azul-f:#E9ECFD;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--fondo);color:var(--tinta);font:400 16px/1.5 Poppins,system-ui,sans-serif}
+.marco{max-width:640px;margin:0 auto;padding:20px 16px 56px}
+.cabecera{display:flex;align-items:center;gap:14px;margin-bottom:20px}
+.cabecera img{width:68px;height:auto;flex:none}
+h1{font-size:1.4rem;line-height:1.2;margin:0;font-weight:700;text-wrap:balance}
+h2{font-size:1.1rem;margin:0 0 14px;font-weight:600}
+.cabecera p{margin:2px 0 0;color:var(--suave);font-size:.9rem}
+.hoja{background:var(--hoja);border:1px solid var(--linea);border-radius:14px;padding:20px;margin-bottom:16px}
+label,.rotulo{display:block;font-weight:500;font-size:.92rem;margin:16px 0 6px}
+.hoja>label:first-of-type{margin-top:0}
+input,select,textarea{width:100%;font:inherit;color:inherit;background:#fff;border:1.5px solid #A9B0CC;border-radius:10px;padding:11px 12px;min-height:48px}
+input[type=date],input[type=time]{-webkit-appearance:none;appearance:none}
+textarea{min-height:84px;resize:vertical}
+:is(input,select,textarea,button,a,summary,canvas):focus-visible{outline:3px solid #8E9BFF;outline-offset:2px}
+.ayuda{color:var(--suave);font-size:.86rem;margin:6px 0 0}
+.dos{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.dos>*{min-width:0} /* si no, la casilla de fecha se sale en el celular */
+.dos label{margin-top:16px}
+button{font:inherit;font-weight:600;border-radius:10px;min-height:48px;padding:11px 20px;border:1.5px solid transparent;cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.55;cursor:default}
+.principal{background:var(--azul);color:#fff;width:100%;margin-top:20px}
+.principal:hover:not(:disabled){background:var(--azul-osc)}
+.segundo{background:#fff;color:var(--azul);border-color:var(--azul)}
+.texto{background:none;color:var(--azul);padding:6px 4px;min-height:40px;text-decoration:underline;text-underline-offset:3px}
+.aprobar{background:var(--verde);color:#fff}
+.desaprobar{background:#fff;color:var(--rojo);border-color:var(--rojo)}
+.peligro{background:var(--rojo);color:#fff}
+.error{color:var(--rojo);background:var(--rojo-f);border-radius:10px;padding:11px 14px;margin:16px 0 0;font-size:.94rem}
+.error:empty{display:none}
+.nota{border-radius:10px;padding:12px 14px;margin:16px 0 0;font-size:.94rem;background:var(--azul-f)}
+.nota.hoja{margin:0 0 16px}
+.ayuda+label{margin-top:16px!important}
+.nota.ambar{background:var(--ambar-f);color:#5C3800}
+.nota.verde{background:var(--verde-f);color:#0B4D27}
+.codigo{font-size:1.7rem;letter-spacing:.35em;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
+
+.saldos{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.saldo{background:var(--azul-f);border-radius:12px;padding:14px}
+.saldo b{display:block;font-size:2.1rem;line-height:1.1;font-weight:700;color:var(--azul);font-variant-numeric:tabular-nums}
+.saldo span{font-size:.88rem}
+.saldo small{display:block;color:var(--suave);font-size:.8rem}
+
+.causas{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.opcion{position:relative}
+.opcion input{position:absolute;opacity:0;inset:0;width:100%;height:100%;min-height:0;margin:0;cursor:pointer}
+.opcion span{display:flex;align-items:center;min-height:48px;border:1.5px solid #A9B0CC;border-radius:10px;padding:9px 12px;font-size:.94rem;line-height:1.25}
+.opcion input:checked+span{border-color:var(--azul);background:var(--azul);color:#fff;font-weight:600}
+.opcion input:focus-visible+span{outline:3px solid #8E9BFF;outline-offset:2px}
+.casilla{display:flex;gap:12px;align-items:flex-start;font-weight:400;margin-top:18px;cursor:pointer}
+.casilla input{width:22px;height:22px;min-height:0;flex:none;margin:1px 0 0;accent-color:var(--azul)}
+
+.cuenta{border:1.5px solid var(--azul);border-radius:12px;padding:14px 16px;margin-top:18px}
+.cuenta b{font-variant-numeric:tabular-nums}
+.cuenta .total{font-size:1.25rem;font-weight:700;margin:0}
+.cuenta p{margin:2px 0 0}
+.firma{position:relative;border:1.5px dashed #A9B0CC;border-radius:10px;background:#fff;height:150px}
+.firma canvas{width:100%;height:100%;display:block;touch-action:none;border-radius:10px;cursor:crosshair}
+.firma i{position:absolute;inset:auto 0 12px;text-align:center;color:var(--suave);font-size:.86rem;pointer-events:none;font-style:normal}
+
+.ficha{border-top:1px solid var(--linea);padding:14px 0}
+.ficha:first-child{border-top:0;padding-top:0}
+.ficha:last-child{padding-bottom:0}
+.fila{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap}
+.estado{font-size:.8rem;font-weight:600;border-radius:99px;padding:3px 11px;white-space:nowrap}
+.Pendiente{background:var(--ambar-f);color:var(--ambar)}
+.Aprobada{background:var(--verde-f);color:var(--verde)}
+.Desaprobada{background:var(--rojo-f);color:var(--rojo)}
+.Anulada{background:#E8EAF2;color:var(--suave)}
+.gris{color:var(--suave);font-size:.9rem;margin:2px 0 0}
+
+/* panel de los dueños */
+.nombre{font-size:1.25rem;font-weight:700;margin:0;line-height:1.25}
+.datos{display:grid;grid-template-columns:auto 1fr;gap:7px 16px;margin:14px 0 0;font-size:.96rem}
+.datos dt{color:var(--suave)}
+.datos dd{margin:0;font-weight:500;overflow-wrap:anywhere}
+.acciones{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.decision{border-top:1px solid var(--linea);margin-top:18px;padding-top:4px}
+.marcada{border-color:var(--azul);box-shadow:0 0 0 2px var(--azul)}
+summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+dialog{border:0;border-radius:14px;padding:16px;width:min(760px,94vw);max-height:92vh}
+dialog::backdrop{background:rgba(11,16,51,.6)}
+dialog img{max-width:100%;display:block;margin:0 auto 12px}
+dialog a{display:inline-block;margin:8px 0 16px;color:var(--azul);font-weight:600}
+.pie{text-align:center;color:var(--suave);font-size:.82rem;margin-top:24px}
+@media (max-width:340px){.dos,.causas{grid-template-columns:1fr}}

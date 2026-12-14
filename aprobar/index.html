@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aprobar permisos · American Help Centers</title>
+<meta name="robots" content="noindex, nofollow">
+<meta property="og:title" content="Aprobar permisos · American Help Centers">
+<meta property="og:description" content="Solicitudes de vacaciones y permisos. Pide PIN.">
+<meta property="og:image" content="https://americanhelpcenters.github.io/permisos/logo.png">
+<link rel="icon" href="../logo.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../estilo.css?v=202612141738">
+</head>
+<body>
+<main class="marco">
+  <header class="cabecera">
+    <img src="../logo.png" alt="American Help Centers" width="68">
+    <div><h1>Aprobar permisos</h1><p id="saludo">Solo para la dirección de la empresa</p></div>
+  </header>
+
+  <form class="hoja" id="p-entrar" novalidate>
+    <h2>¿Quién eres?</h2>
+    <div class="causas" role="radiogroup" aria-label="Tu nombre">
+      <label class="opcion" style="margin:0"><input type="radio" name="quien" value="hector"><span>Héctor Peña</span></label>
+      <label class="opcion" style="margin:0"><input type="radio" name="quien" value="lazaro"><span>Lázaro Armenteros</span></label>
+    </div>
+    <label for="pin">Tu PIN</label>
+    <input class="codigo" id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="6">
+    <p class="error" role="alert" id="e-entrar"></p>
+    <button class="principal" id="b-entrar">Ver solicitudes</button>
+  </form>
+
+  <div id="p-panel" hidden>
+    <p class="nota verde hoja" id="hecho" role="status" hidden></p>
+    <h2 id="cuantas"></h2>
+    <div id="pendientes"></div>
+    <details class="hoja" id="caja-historial"><summary>Ya respondidas</summary><div id="historial"></div></details>
+    <p class="pie"><button type="button" class="texto" id="refrescar">Actualizar</button> · <button type="button" class="texto" id="salir">Salir</button></p>
+  </div>
+</main>
+<dialog id="visor" aria-label="Justificativo"><div id="contenido"></div><button class="segundo" id="cerrar">Cerrar</button></dialog>
+
+<script src="../comun.js?v=202612141738"></script>
+<script>
+(function () {
+  var sesion = '', quien = '', duenos = {}, abierta = new URLSearchParams(location.search).get('s');
+
+  function salir(mensaje) {
+    sesion = '';
+    $('p-panel').hidden = true; $('p-entrar').hidden = false; $('pin').value = '';
+    $('pendientes').replaceChildren(); $('historial').replaceChildren(); $('hecho').hidden = true;
+    $('e-entrar').textContent = mensaje || '';
+  }
+  $('p-entrar').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    $('e-entrar').textContent = '';
+    var q = document.querySelector('input[name=quien]:checked');
+    if (!q) { $('e-entrar').textContent = 'Elige tu nombre.'; return; }
+    var libre = ocupar($('b-entrar'), 'Entrando…');
+    pedir({ accion: 'entrar', quien: q.value, pin: $('pin').value }).then(function (r) {
+      sesion = r.sesion; $('pin').value = '';
+      $('p-entrar').hidden = true; $('p-panel').hidden = false;
+      pintar(r);
+      var f = abierta && $('s-' + abierta);
+      if (f) { f.classList.add('marcada'); f.scrollIntoView({ block: 'center' }); }
+    }).catch(function (r) { $('e-entrar').textContent = r.mensaje; $('pin').value = ''; }).finally(libre);
+  });
+  $('salir').addEventListener('click', function () { salir(); });
+  $('refrescar').addEventListener('click', function () {
+    var libre = ocupar(this, 'Actualizando…');
+    pedir({ accion: 'pendientes', sesion: sesion }).then(function (r) { $('hecho').hidden = true; pintar(r); })
+      .catch(function (r) { if (r.caducada) return salir(r.mensaje); $('hecho').hidden = false; $('hecho').textContent = r.mensaje; }).finally(libre);
+  });
+
+  function pintar(r) {
+    quien = r.quien; duenos = r.duenos;
+    $('saludo').textContent = duenos[quien];
+    var n = r.pendientes.length;
+    $('cuantas').textContent = n ? (n === 1 ? '1 solicitud por responder' : n + ' solicitudes por responder') : 'No hay solicitudes por responder';
+    $('pendientes').replaceChildren.apply($('pendientes'), r.pendientes.map(ficha));
+    $('caja-historial').hidden = !r.historial.length;
+    $('historial').replaceChildren.apply($('historial'), r.historial.map(function (x) {
+      var f = el('div', 'ficha'), a = el('div', 'fila'), t = el('div');
+      t.append(el('strong', '', x.nombre), el('p', 'gris', x.causa + ' · ' + duracion(x) + ' · ' + rango(x)));
+      a.append(t, el('span', 'estado ' + x.estado, x.estado));
+      f.append(a, el('p', 'gris', [x.decidio, x.motivo].filter(Boolean).join(' · ')));
+      return f;
+    }));
+  }
+
+  function ficha(x) {
+    var f = el('article', 'hoja'), d = el('dl', 'datos');
+    f.id = 's-' + x.id;
+    f.append(el('p', 'nombre', x.nombre), el('p', 'gris', x.oficina + ' · N.º ' + x.id));
+    if (x.lista.indexOf('NO') === 0) f.append(el('p', 'nota ambar', 'No está en la lista de empleados: escribió su nombre a mano.'));
+    function dato(t, v) { d.append(el('dt', '', t), el('dd', '', v)); }
+    dato('Causa', x.causa);
+    if (x.detalle) dato('Detalle', x.detalle);
+    dato('Total', duracion(x));
+    if (x.horas || x.desde === x.hasta) dato('Fecha', rango(x));
+    else { dato('Inicio', fecha(x.desde)); dato('Fin', fecha(x.hasta)); }
+    if (x.tipo === 'vacaciones' || x.tipo === 'enfermedad') {
+      dato('Con pago', dias(x.pagados)); dato('Sin pago', dias(x.sinPago));
+      if (x.saldo.beneficio) dato('Le quedan hoy', x.tipo === 'vacaciones' ? dias(x.saldo.vacDisponibles) + ' de vacaciones' : dias(x.saldo.enfDisponibles) + ' por enfermedad');
+      else dato('Beneficio', 'No tiene días pagados');
+    }
+    if (x.tipo === 'enfermedad' && !x.justificativo) dato('Justificativo', 'No lo subió');
+    f.append(d);
+    if (x.justificativo) {
+      var v = el('button', 'texto', 'Ver justificativo'), ev = el('p', 'error');
+      v.type = 'button';
+      v.addEventListener('click', function () {
+        ev.textContent = '';
+        var libre = ocupar(v, 'Abriendo…');
+        pedir({ accion: 'archivo', sesion: sesion, id: x.id }).then(verArchivo)
+          .catch(function (r) { if (r.caducada) return salir(r.mensaje); ev.textContent = r.mensaje || 'No se pudo abrir.'; }).finally(libre);
+      });
+      f.append(v, ev);
+    }
+    var a = el('div', 'acciones'), si = el('button', 'aprobar', 'Aprobar'), no = el('button', 'desaprobar', 'Desaprobar'), zona = el('div');
+    a.append(si, no); f.append(a, zona);
+    si.addEventListener('click', function () { a.hidden = true; zona.replaceChildren(formulario(x, true, cancelar)); });
+    no.addEventListener('click', function () { a.hidden = true; zona.replaceChildren(formulario(x, false, cancelar)); zona.querySelector('textarea').focus(); });
+    function cancelar() { zona.replaceChildren(); a.hidden = false; }
+    return f;
+  }
+
+  function campo(f, rotulo, control) { var l = el('label', '', rotulo); control.id = 'c' + Math.random().toString(36).slice(2); l.htmlFor = control.id; f.append(l, control); return control; }
+
+  function formulario(x, aprobar, cancelar) {
+    var f = el('form', 'decision'), pago, ambos, pin2, otro = Object.keys(duenos).filter(function (k) { return k !== quien; })[0];
+    f.noValidate = true;
+    if (aprobar && x.tipo !== 'vacaciones' && x.tipo !== 'enfermedad') {
+      pago = campo(f, '¿Este permiso se paga?', el('select'));
+      pago.add(new Option('No, sin pago', '')); pago.add(new Option('Sí, con pago', '1'));
+    }
+    var motivo = campo(f, aprobar ? 'Nota (opcional)' : 'Motivo: lo recibirá el trabajador', el('textarea'));
+    motivo.maxLength = 400;
+    if (aprobar) {
+      var l = el('label', 'casilla');
+      ambos = el('input'); ambos.type = 'checkbox';
+      l.append(ambos, el('span', '', 'También firma ' + duenos[otro]));
+      f.append(l);
+      var cajaPin = el('div'); cajaPin.hidden = true;
+      pin2 = campo(cajaPin, 'PIN de ' + duenos[otro], el('input', 'codigo'));
+      pin2.type = 'password'; pin2.inputMode = 'numeric'; pin2.maxLength = 6; pin2.autocomplete = 'off';
+      f.append(cajaPin);
+      ambos.addEventListener('change', function () { cajaPin.hidden = !ambos.checked; });
+      f.append(el('p', 'nota', 'Al confirmar se genera el documento con tu firma y se envía por correo.'));
+    }
+    var e = el('p', 'error'), b = el('button', 'principal ' + (aprobar ? 'aprobar' : 'peligro'), aprobar ? 'Confirmar y firmar' : 'Confirmar: no se aprueba');
+    e.setAttribute('role', 'alert');
+    var c = el('button', 'texto', 'Cancelar'); c.type = 'button'; c.addEventListener('click', cancelar);
+    f.append(e, b, c);
+    f.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      e.textContent = '';
+      if (!aprobar && !motivo.value.trim()) { e.textContent = 'Escribe el motivo: es lo que recibirá el trabajador.'; return; }
+      var libre = ocupar(b, aprobar ? 'Firmando…' : 'Enviando…');
+      c.disabled = true;
+      pedir({ accion: 'decidir', sesion: sesion, id: x.id, decision: aprobar ? 'aprobar' : 'desaprobar', motivo: motivo.value,
+        pagado: !!(pago && pago.value), segundo: ambos && ambos.checked ? { quien: otro, pin: pin2.value } : null })
+        .then(function (r) {
+          pintar(r);
+          var h = $('hecho'), mal = r.hecho.fallos.length;
+          h.className = 'nota hoja ' + (mal ? 'ambar' : 'verde');
+          h.textContent = r.hecho.nombre + ': solicitud ' + r.hecho.estado.toLowerCase() + '. ' +
+            (mal ? 'Quedó guardada, pero no salió el correo a ' + r.hecho.fallos.join(' ni a ') + '. Avisa a Recursos Humanos.' : 'Los correos ya se enviaron.');
+          h.hidden = false; window.scrollTo({ top: 0, behavior: 'smooth' });
+        }).catch(function (r) {
+          if (r.caducada) return salir(r.mensaje);
+          libre(); c.disabled = false; e.textContent = r.mensaje || 'Algo falló. Inténtalo otra vez.';
+        });
+    });
+    return f;
+  }
+
+  var enlace = '';
+  function verArchivo(r) {
+    var b = Uint8Array.from(atob(r.datos), function (c) { return c.charCodeAt(0); });
+    if (enlace) URL.revokeObjectURL(enlace);
+    enlace = URL.createObjectURL(new Blob([b], { type: r.tipo }));
+    var c = $('contenido');
+    if (/^image\//.test(r.tipo)) { var i = el('img'); i.src = enlace; i.alt = 'Justificativo'; c.replaceChildren(i); }
+    else { var a = el('a', '', 'Abrir el PDF'); a.href = enlace; a.target = '_blank'; c.replaceChildren(el('p', '', 'El justificativo es un PDF.'), a); }
+    $('visor').showModal();
+  }
+  $('cerrar').addEventListener('click', function () { $('visor').close(); });
+})();
+</script>
+</body>
+</html>
