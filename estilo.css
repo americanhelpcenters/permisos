@@ -92,3 +92,5 @@ dialog img{max-width:100%;display:block;margin:0 auto 12px}
 dialog a{display:inline-block;margin:8px 0 16px;color:var(--azul);font-weight:600}
 .pie{text-align:center;color:var(--suave);font-size:.82rem;margin-top:24px}
 @media (max-width:340px){.dos,.causas{grid-template-columns:1fr}}
+.quienes{display:grid;gap:12px;margin-top:12px}
+.quienes .principal{margin:0;min-height:60px;font-size:1.05rem}

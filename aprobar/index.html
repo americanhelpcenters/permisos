@@ -6,12 +6,12 @@
 <title>Aprobar permisos · American Help Centers</title>
 <meta name="robots" content="noindex, nofollow">
 <meta property="og:title" content="Aprobar permisos · American Help Centers">
-<meta property="og:description" content="Solicitudes de vacaciones y permisos. Pide PIN.">
+<meta property="og:description" content="Solicitudes de vacaciones y permisos.">
 <meta property="og:image" content="https://americanhelpcenters.github.io/permisos/logo.png">
 <link rel="icon" href="../logo.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="../estilo.css?v=202612141738">
+<link rel="stylesheet" href="../estilo.css?v=202612141801">
 </head>
 <body>
 <main class="marco">
@@ -20,17 +20,14 @@
     <div><h1>Aprobar permisos</h1><p id="saludo">Solo para la dirección de la empresa</p></div>
   </header>
 
-  <form class="hoja" id="p-entrar" novalidate>
+  <section class="hoja" id="p-entrar">
     <h2>¿Quién eres?</h2>
-    <div class="causas" role="radiogroup" aria-label="Tu nombre">
-      <label class="opcion" style="margin:0"><input type="radio" name="quien" value="hector"><span>Héctor Peña</span></label>
-      <label class="opcion" style="margin:0"><input type="radio" name="quien" value="lazaro"><span>Lázaro Armenteros</span></label>
+    <div class="quienes">
+      <button type="button" class="principal" data-quien="hector">Héctor Peña</button>
+      <button type="button" class="principal" data-quien="lazaro">Lázaro Armenteros</button>
     </div>
-    <label for="pin">Tu PIN</label>
-    <input class="codigo" id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="6">
     <p class="error" role="alert" id="e-entrar"></p>
-    <button class="principal" id="b-entrar">Ver solicitudes</button>
-  </form>
+  </section>
 
   <div id="p-panel" hidden>
     <p class="nota verde hoja" id="hecho" role="status" hidden></p>
@@ -42,31 +39,33 @@
 </main>
 <dialog id="visor" aria-label="Justificativo"><div id="contenido"></div><button class="segundo" id="cerrar">Cerrar</button></dialog>
 
-<script src="../comun.js?v=202612141738"></script>
+<script src="../comun.js?v=202612141801"></script>
 <script>
 (function () {
-  var sesion = '', quien = '', duenos = {}, abierta = new URLSearchParams(location.search).get('s');
+  var sesion = '', quien = '', duenos = {}, abierta = new URLSearchParams(location.search).get('s'), llave = location.hash.slice(1);
+  var botones = [].slice.call(document.querySelectorAll('[data-quien]'));
+  if (!llave) { botones.forEach(function (b) { b.hidden = true; }); $('e-entrar').textContent = 'Al link le falta una parte. Ábrelo completo, tal como te lo enviaron.'; }
+  // Si abren otro aviso en la misma pestaña, solo cambia la parte de «#».
+  window.addEventListener('hashchange', function () { location.reload(); });
 
   function salir(mensaje) {
     sesion = '';
-    $('p-panel').hidden = true; $('p-entrar').hidden = false; $('pin').value = '';
+    $('p-panel').hidden = true; $('p-entrar').hidden = false;
     $('pendientes').replaceChildren(); $('historial').replaceChildren(); $('hecho').hidden = true;
     $('e-entrar').textContent = mensaje || '';
   }
-  $('p-entrar').addEventListener('submit', function (ev) {
-    ev.preventDefault();
+  botones.forEach(function (b) { b.addEventListener('click', function () {
     $('e-entrar').textContent = '';
-    var q = document.querySelector('input[name=quien]:checked');
-    if (!q) { $('e-entrar').textContent = 'Elige tu nombre.'; return; }
-    var libre = ocupar($('b-entrar'), 'Entrando…');
-    pedir({ accion: 'entrar', quien: q.value, pin: $('pin').value }).then(function (r) {
-      sesion = r.sesion; $('pin').value = '';
+    botones.forEach(function (o) { o.disabled = true; });
+    var libre = ocupar(b, 'Entrando…');
+    pedir({ accion: 'entrar', quien: b.dataset.quien, llave: llave }).then(function (r) {
+      sesion = r.sesion;
       $('p-entrar').hidden = true; $('p-panel').hidden = false;
       pintar(r);
       var f = abierta && $('s-' + abierta);
       if (f) { f.classList.add('marcada'); f.scrollIntoView({ block: 'center' }); }
-    }).catch(function (r) { $('e-entrar').textContent = r.mensaje; $('pin').value = ''; }).finally(libre);
-  });
+    }).catch(function (r) { $('e-entrar').textContent = r.mensaje; }).finally(function () { libre(); botones.forEach(function (o) { o.disabled = false; }); });
+  }); });
   $('salir').addEventListener('click', function () { salir(); });
   $('refrescar').addEventListener('click', function () {
     var libre = ocupar(this, 'Actualizando…');
@@ -130,7 +129,7 @@
   function campo(f, rotulo, control) { var l = el('label', '', rotulo); control.id = 'c' + Math.random().toString(36).slice(2); l.htmlFor = control.id; f.append(l, control); return control; }
 
   function formulario(x, aprobar, cancelar) {
-    var f = el('form', 'decision'), pago, ambos, pin2, otro = Object.keys(duenos).filter(function (k) { return k !== quien; })[0];
+    var f = el('form', 'decision'), pago, ambos, otro = Object.keys(duenos).filter(function (k) { return k !== quien; })[0];
     f.noValidate = true;
     if (aprobar && x.tipo !== 'vacaciones' && x.tipo !== 'enfermedad') {
       pago = campo(f, '¿Este permiso se paga?', el('select'));
@@ -143,11 +142,6 @@
       ambos = el('input'); ambos.type = 'checkbox';
       l.append(ambos, el('span', '', 'También firma ' + duenos[otro]));
       f.append(l);
-      var cajaPin = el('div'); cajaPin.hidden = true;
-      pin2 = campo(cajaPin, 'PIN de ' + duenos[otro], el('input', 'codigo'));
-      pin2.type = 'password'; pin2.inputMode = 'numeric'; pin2.maxLength = 6; pin2.autocomplete = 'off';
-      f.append(cajaPin);
-      ambos.addEventListener('change', function () { cajaPin.hidden = !ambos.checked; });
       f.append(el('p', 'nota', 'Al confirmar se genera el documento con tu firma y se envía por correo.'));
     }
     var e = el('p', 'error'), b = el('button', 'principal ' + (aprobar ? 'aprobar' : 'peligro'), aprobar ? 'Confirmar y firmar' : 'Confirmar: no se aprueba');
@@ -161,7 +155,7 @@
       var libre = ocupar(b, aprobar ? 'Firmando…' : 'Enviando…');
       c.disabled = true;
       pedir({ accion: 'decidir', sesion: sesion, id: x.id, decision: aprobar ? 'aprobar' : 'desaprobar', motivo: motivo.value,
-        pagado: !!(pago && pago.value), segundo: ambos && ambos.checked ? { quien: otro, pin: pin2.value } : null })
+        pagado: !!(pago && pago.value), ambos: !!(ambos && ambos.checked) })
         .then(function (r) {
           pintar(r);
           var h = $('hecho'), mal = r.hecho.fallos.length;
