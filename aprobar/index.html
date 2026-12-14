@@ -11,7 +11,7 @@
 <link rel="icon" href="../logo.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="../estilo.css?v=202612141801">
+<link rel="stylesheet" href="../estilo.css?v=202612141821">
 </head>
 <body>
 <main class="marco">
@@ -39,12 +39,14 @@
 </main>
 <dialog id="visor" aria-label="Justificativo"><div id="contenido"></div><button class="segundo" id="cerrar">Cerrar</button></dialog>
 
-<script src="../comun.js?v=202612141801"></script>
+<script src="../comun.js?v=202612141821"></script>
 <script>
 (function () {
-  var sesion = '', quien = '', duenos = {}, abierta = new URLSearchParams(location.search).get('s'), llave = location.hash.slice(1);
+  var sesion = '', quien = '', duenos = {}, abierta = new URLSearchParams(location.search).get('s'), llave = location.hash.slice(1) || recordada();
+  // Este aparato recuerda la clave: después de la primera vez también abre el link corto.
+  function recordada(v) { try { if (v !== undefined) localStorage.setItem('ahc-duenos', v); return localStorage.getItem('ahc-duenos') || ''; } catch (e) { return ''; } }
   var botones = [].slice.call(document.querySelectorAll('[data-quien]'));
-  if (!llave) { botones.forEach(function (b) { b.hidden = true; }); $('e-entrar').textContent = 'Al link le falta una parte. Ábrelo completo, tal como te lo enviaron.'; }
+  if (!llave) { botones.forEach(function (b) { b.hidden = true; }); $('e-entrar').textContent = 'Este link cambió. Pide a Recursos Humanos el link nuevo y ábrelo una vez: este aparato lo recordará.'; }
   // Si abren otro aviso en la misma pestaña, solo cambia la parte de «#».
   window.addEventListener('hashchange', function () { location.reload(); });
 
@@ -59,7 +61,7 @@
     botones.forEach(function (o) { o.disabled = true; });
     var libre = ocupar(b, 'Entrando…');
     pedir({ accion: 'entrar', quien: b.dataset.quien, llave: llave }).then(function (r) {
-      sesion = r.sesion;
+      sesion = r.sesion; recordada(llave);
       $('p-entrar').hidden = true; $('p-panel').hidden = false;
       pintar(r);
       var f = abierta && $('s-' + abierta);
